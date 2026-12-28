@@ -5,6 +5,7 @@
   "type": "module",
   "license": "MIT",
   "scripts": {
+    "tauri": "tauri",
     "dev": "tauri dev",
     "build": "tauri build",
     "test": "node --test \"src/*.test.js\" && cargo test --manifest-path src-tauri/Cargo.toml"
