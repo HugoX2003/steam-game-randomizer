@@ -422,7 +422,7 @@ function applyLang() {
   document.documentElement.lang = state.lang;
   for (const node of document.querySelectorAll('[data-t]')) node.textContent = t(node.dataset.t);
   $('update').hidden = !newVersion;
-  $('update').textContent = t('update', newVersion);
+  $('update').textContent = newVersion && t(newVersion.ready ? 'update_install' : 'update', newVersion.version);
 }
 
 function renderAll(keepGame = false) {
@@ -475,7 +475,19 @@ async function setup() {
   };
 }
 
-$('update').onclick = () => openSteam('update', 0);
+$('update').onclick = async () => {
+  if (!newVersion.ready) return openSteam('update', 0);
+  $('update').disabled = true;
+  $('update').textContent = t('update_installing');
+  try {
+    await invoke('install_update');
+  } catch (e) {
+    newVersion.ready = false; // leaves the button as a link to the download page
+    $('update').disabled = false;
+    applyLang();
+    toast(errorText(e));
+  }
+};
 invoke('new_version').then((version) => { newVersion = version; applyLang(); });
 
 applyLang();

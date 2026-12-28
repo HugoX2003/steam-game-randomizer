@@ -3,9 +3,10 @@
 mod local;
 mod steam;
 
-use std::{fs, path::PathBuf};
+use std::{fs, path::PathBuf, sync::Mutex, time::Duration};
 use steam::Library;
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, State};
+use tauri_plugin_updater::{Update, UpdaterExt};
 
 // Errors cross to the UI as short codes; src/i18n.js turns them into text.
 type Res<T> = Result<T, String>;
@@ -97,9 +98,42 @@ async fn update(app: &AppHandle, key: &str, steam_id: &str, family: Vec<steam::M
     Ok(library)
 }
 
+/// An update already downloaded and with its signature checked.
+#[derive(Default)]
+struct Downloaded(Mutex<Option<(Update, Vec<u8>)>>);
+
+#[derive(serde::Serialize)]
+struct NewVersion {
+    version: String,
+    /// False when it could not be downloaded here, so the user has to do it by hand.
+    ready: bool,
+}
+
 #[tauri::command]
-async fn new_version(app: AppHandle) -> Option<String> {
-    steam::newer_release(&app.package_info().version.to_string()).await
+async fn new_version(app: AppHandle, downloaded: State<'_, Downloaded>) -> Res<Option<NewVersion>> {
+    if let Ok(Some((update, bytes))) = download_update(&app).await {
+        let version = update.version.clone();
+        *downloaded.0.lock().unwrap() = Some((update, bytes));
+        return Ok(Some(NewVersion { version, ready: true }));
+    }
+    let version = steam::newer_release(&app.package_info().version.to_string()).await;
+    Ok(version.map(|version| NewVersion { version, ready: false }))
+}
+
+async fn download_update(app: &AppHandle) -> tauri_plugin_updater::Result<Option<(Update, Vec<u8>)>> {
+    let updater = app.updater_builder().timeout(Duration::from_secs(300)).build()?;
+    let Some(update) = updater.check().await? else { return Ok(None) };
+    let bytes = update.download(|_, _| {}, || {}).await?;
+    Ok(Some((update, bytes)))
+}
+
+/// Installs the downloaded update and opens the app again.
+#[tauri::command]
+async fn install_update(app: AppHandle, downloaded: State<'_, Downloaded>) -> Res<()> {
+    let (update, bytes) = downloaded.0.lock().unwrap().take().ok_or("update")?;
+    update.install(bytes).map_err(|_| "update")?;
+    // On Windows the installer has already closed the app and will reopen it.
+    app.restart()
 }
 
 #[tauri::command]
@@ -129,8 +163,11 @@ fn open(target: &str, appid: u32) -> Res<()> {
 
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(Downloaded::default())
         .invoke_handler(tauri::generate_handler![
-            load, accounts, installed, connect, refresh, add_member, remove_member, new_version, disconnect, open
+            load, accounts, installed, connect, refresh, add_member, remove_member, new_version, install_update,
+            disconnect, open
         ])
         .run(tauri::generate_context!())
         .expect("error while running the app");

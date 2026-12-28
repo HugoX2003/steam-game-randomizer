@@ -35,6 +35,7 @@ export const STRINGS = {
     settings: 'Ajustes', language: 'Idioma', sound: 'Sonido de la ruleta', norepeat: 'No repetir los últimos', norepeat_unit: 'juegos que tocaron',
     sync: 'Actualizar biblioteca', syncing: 'Actualizando…', synced: '{0} juegos. Actualizada: {1}.', sync_done: 'Biblioteca actualizada.',
     update: 'Descargar la versión {0}',
+    update_install: 'Reiniciar y actualizar a la {0}', update_installing: 'Actualizando la app…',
     disconnect: 'Desconectar cuenta', disconnect_hint: 'Borra la clave y la biblioteca guardadas en este equipo. Tus modos se conservan.', disconnect_sure: 'Sí, borrar clave y biblioteca',
     close: 'Cerrar',
     err_key_format: 'Esa clave no tiene el formato correcto: son 32 letras (de la A a la F) y números.',
@@ -49,6 +50,7 @@ export const STRINGS = {
     err_storage: 'No se pudo leer o guardar la biblioteca en este equipo. Revisa el espacio y los permisos.',
     err_open: 'No se pudo abrir. Comprueba que Steam y tu navegador estén instalados.',
     err_unknown: 'Algo falló. Vuelve a intentarlo.',
+    err_update: 'No se pudo instalar la actualización. Descárgala con el botón de arriba.',
   },
   en: {
     steam: 'english', locale: 'en',
@@ -85,6 +87,7 @@ export const STRINGS = {
     settings: 'Settings', language: 'Language', sound: 'Wheel sound', norepeat: 'Do not repeat the last', norepeat_unit: 'games drawn',
     sync: 'Update library', syncing: 'Updating…', synced: '{0} games. Updated: {1}.', sync_done: 'Library updated.',
     update: 'Download version {0}',
+    update_install: 'Restart and update to {0}', update_installing: 'Updating the app…',
     disconnect: 'Disconnect account', disconnect_hint: 'Deletes the key and library saved on this computer. Your modes are kept.', disconnect_sure: 'Yes, delete key and library',
     close: 'Close',
     err_key_format: 'That key has the wrong format: it is 32 letters (A to F) and numbers.',
@@ -99,6 +102,7 @@ export const STRINGS = {
     err_storage: 'Could not read or save the library on this computer. Check disk space and permissions.',
     err_open: 'Could not open it. Check that Steam and your browser are installed.',
     err_unknown: 'Something failed. Try again.',
+    err_update: 'Could not install the update. Download it with the button at the top.',
   },
 };
 
