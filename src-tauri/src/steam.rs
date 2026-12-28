@@ -52,19 +52,17 @@ pub struct Game {
 
 /// The version of the last published release, when it is newer than `current`.
 pub async fn newer_release(current: &str) -> Option<String> {
-    let release: Value = reqwest::Client::builder()
+    // This page redirects to /releases/tag/vX.Y.Z. The API allows only 60 requests an hour per shared IP.
+    let page = reqwest::Client::builder()
         .timeout(Duration::from_secs(15))
         .user_agent("steam-game-randomizer")
         .build()
         .ok()?
-        .get("https://api.github.com/repos/HugoX2003/steam-game-randomizer/releases/latest")
+        .head("https://github.com/HugoX2003/steam-game-randomizer/releases/latest")
         .send()
         .await
-        .ok()?
-        .json()
-        .await
         .ok()?;
-    let latest = release["tag_name"].as_str()?.trim_start_matches('v');
+    let latest = page.url().path_segments()?.next_back()?.trim_start_matches('v');
     (version(latest)? > version(current)?).then(|| latest.into())
 }
 
@@ -328,5 +326,14 @@ mod tests {
     fn live_bad_key_is_reported() {
         let result = tauri::async_runtime::block_on(fetch_library("BAD", "76561197960287930", vec![], "english"));
         assert_eq!(result.err().unwrap(), "bad_key");
+    }
+
+    /// Talks to GitHub.
+    #[test]
+    #[ignore]
+    fn live_release_is_found() {
+        let ask = |v| tauri::async_runtime::block_on(newer_release(v));
+        assert!(ask("0.1.0").is_some());
+        assert_eq!(ask("999.0.0"), None);
     }
 }
