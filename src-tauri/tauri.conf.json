@@ -7,7 +7,7 @@
   "app": {
     "withGlobalTauri": true,
     "windows": [
-      { "title": "Steam Game Randomizer", "width": 1280, "height": 820, "minWidth": 860, "minHeight": 620, "backgroundColor": "#14523f" }
+      { "title": "Steam Game Randomizer", "width": 1280, "height": 820, "minWidth": 860, "minHeight": 620, "backgroundColor": "#1b2838" }
     ],
     "security": {
       "csp": "default-src 'self'; img-src 'self' https://shared.steamstatic.com https://shared.akamai.steamstatic.com; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost"

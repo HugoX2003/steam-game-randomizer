@@ -41,4 +41,4 @@ npm run build   # crea el instalador
 
 Para publicar una versión: `npm version patch` y `git push --follow-tags`. GitHub crea los instaladores en un borrador de release.
 
-Licencia MIT. La tipografía Gabarito usa la licencia OFL (`src/fonts/LICENSE`). Proyecto no oficial, sin relación con Valve; Steam es una marca de Valve Corporation.
+Licencia MIT. La tipografía Figtree usa la licencia OFL (`src/fonts/LICENSE`). Proyecto no oficial, sin relación con Valve; Steam es una marca de Valve Corporation.

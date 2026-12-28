@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width">
   <title>Steam Game Randomizer</title>
+  <link rel="icon" href="icon.svg">
   <link rel="stylesheet" href="style.css">
   <script type="module" src="main.js"></script>
 </head>
@@ -34,6 +35,14 @@
   </main>
 
   <div id="app" hidden>
+    <header id="bar">
+      <nav>
+        <img src="icon.svg" width="32" height="32" alt="">
+        <button type="button" data-open="library" data-t="library"></button>
+        <button type="button" data-open="history" data-t="history"></button>
+        <button type="button" data-open="settings" data-t="settings"></button>
+      </nav>
+    </header>
     <aside>
       <h2 data-t="modes"></h2>
       <div id="modes" role="group"></div>
@@ -46,11 +55,6 @@
     </aside>
 
     <main id="table">
-      <nav>
-        <button type="button" data-open="library" data-t="library"></button>
-        <button type="button" data-open="history" data-t="history"></button>
-        <button type="button" data-open="settings" data-t="settings"></button>
-      </nav>
       <div id="stage" aria-hidden="true">
         <div id="wheel"></div>
         <div id="pointer"></div>
