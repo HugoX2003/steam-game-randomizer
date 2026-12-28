@@ -1,0 +1,21 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Steam Game Randomizer",
+  "version": "../package.json",
+  "identifier": "io.github.hugox2003.steamgamerandomizer",
+  "build": { "frontendDist": "../src" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      { "title": "Steam Game Randomizer", "width": 1280, "height": 820, "minWidth": 860, "minHeight": 620, "backgroundColor": "#14523f" }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' https://shared.steamstatic.com https://shared.akamai.steamstatic.com; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"]
+  }
+}

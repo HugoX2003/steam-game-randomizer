@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>Steam Game Randomizer</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <main id="setup" hidden>
+    <form id="setup-form" novalidate>
+      <h1 data-t="setup_title"></h1>
+      <p data-t="setup_intro"></p>
+      <div class="field">
+        <label for="key" data-t="key_label"></label>
+        <input id="key" type="password" autocomplete="off" spellcheck="false" aria-describedby="key-hint">
+        <p id="key-hint" class="hint"><span data-t="key_hint"></span> <span data-t="key_domain"></span></p>
+        <button type="button" class="link" id="get-key" data-t="key_get"></button>
+      </div>
+      <div class="field" id="account-field">
+        <label for="account" data-t="account_label"></label>
+        <select id="account"></select>
+      </div>
+      <div class="field" id="profile-field">
+        <label for="profile" data-t="profile_label"></label>
+        <input id="profile" autocomplete="off" spellcheck="false" aria-describedby="profile-hint">
+        <p id="profile-hint" class="hint" data-t="profile_hint"></p>
+      </div>
+      <p id="setup-error" class="error" role="alert"></p>
+      <button class="primary" id="connect" data-t="connect"></button>
+      <p class="hint" data-t="key_safe"></p>
+    </form>
+  </main>
+
+  <div id="app" hidden>
+    <aside>
+      <h2 data-t="modes"></h2>
+      <div id="modes" role="group"></div>
+      <h2 data-t="filters"></h2>
+      <form id="filters"></form>
+      <div class="mode-actions">
+        <button type="button" class="link" id="mode-new" data-t="mode_new"></button>
+        <button type="button" class="link" id="mode-reset"></button>
+      </div>
+    </aside>
+
+    <main id="table">
+      <nav>
+        <button type="button" data-open="library" data-t="library"></button>
+        <button type="button" data-open="history" data-t="history"></button>
+        <button type="button" data-open="settings" data-t="settings"></button>
+      </nav>
+      <div id="stage" aria-hidden="true">
+        <div id="wheel"></div>
+        <div id="pointer"></div>
+      </div>
+      <section id="result">
+        <div id="game" aria-live="polite"></div>
+        <div class="actions" id="game-actions"></div>
+        <button type="button" class="primary" id="spin"></button>
+      </section>
+      <div id="toast" role="status"></div>
+    </main>
+  </div>
+
+  <dialog id="library" aria-labelledby="library-title">
+    <header><h2 id="library-title" data-t="library"></h2><button type="button" class="link" data-close data-t="close"></button></header>
+    <p class="hint" data-t="library_hint"></p>
+    <div class="field"><label for="search" data-t="search"></label><input id="search" type="search"></div>
+    <div id="library-list" class="list"></div>
+  </dialog>
+
+  <dialog id="history" aria-labelledby="history-title">
+    <header><h2 id="history-title" data-t="history"></h2><button type="button" class="link" data-close data-t="close"></button></header>
+    <div id="history-list" class="list"></div>
+  </dialog>
+
+  <dialog id="settings" aria-labelledby="settings-title">
+    <header><h2 id="settings-title" data-t="settings"></h2><button type="button" class="link" data-close data-t="close"></button></header>
+    <div class="field">
+      <label for="lang" data-t="language"></label>
+      <select id="lang"><option value="es" lang="es">Español</option><option value="en" lang="en">English</option></select>
+    </div>
+    <label class="check"><input type="checkbox" id="sound"><span data-t="sound"></span></label>
+    <div class="field inline">
+      <label for="norepeat" data-t="norepeat"></label>
+      <input id="norepeat" type="number" min="0" max="50">
+      <span data-t="norepeat_unit"></span>
+    </div>
+    <p id="synced" class="hint"></p>
+    <button type="button" id="sync" data-t="sync"></button>
+    <hr>
+    <p class="hint" data-t="disconnect_hint"></p>
+    <button type="button" id="disconnect" data-t="disconnect"></button>
+    <p id="settings-error" class="error" role="alert"></p>
+  </dialog>
+
+  <dialog id="new-mode" aria-labelledby="new-mode-title">
+    <form method="dialog" id="new-mode-form">
+      <header><h2 id="new-mode-title" data-t="mode_new"></h2><button type="button" class="link" data-close data-t="close"></button></header>
+      <div class="field"><label for="mode-name" data-t="mode_name"></label><input id="mode-name" maxlength="40" required></div>
+      <button class="primary" data-t="mode_save"></button>
+    </form>
+  </dialog>
+</body>
+</html>
