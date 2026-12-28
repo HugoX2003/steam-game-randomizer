@@ -29,6 +29,7 @@ try { saved = JSON.parse(localStorage.state); } catch { saved = {}; }
 const state = { ...DEFAULTS, ...saved };
 const save = () => { localStorage.state = JSON.stringify(state); };
 
+let newVersion = null;
 let library = null;
 let installed = new Set();
 let pool = [];
@@ -145,6 +146,9 @@ function renderFilters() {
       const play = filter().play.filter((x) => x !== p);
       setFilter({ play: on ? [...play, p] : play });
     }))),
+    // Hidden until it matters, but never while it is filtering.
+    ...(library.family.length || f.owner !== 'all'
+      ? [select('owner', t('owner'), ['all', 'mine', 'family'].map((o) => [o, t(`owner_${o}`)]), f.owner, (v) => setFilter({ owner: v }))] : []),
     tagPicker('tags', t('tags'), 'tags', f),
     tagPicker('no-tags', t('no_tags'), 'noTags', f),
     select('review', t('review'), [0, 70, 80, 90, 95].map((n) => [n, n ? t('review_min', n) : t('review_0')]), f.review, (v) => setFilter({ review: Number(v) })),
@@ -193,6 +197,7 @@ function renderResult() {
   const facts = [g.mins ? t('played', (g.mins / 60).toLocaleString(t('locale'), { maximumFractionDigits: 1 })) : t('never')];
   if (g.mins && g.last > 86400) facts.push(t('last', date(g.last)));
   if (g.review != null) facts.push(t('positive', g.review));
+  if (g.lender) facts.push(t('lent', g.lender));
   $('game').replaceChildren(
     el('h1', {}, g.name),
     el('ul', { className: 'facts' }, ...facts.map((f) => el('li', {}, f))),
@@ -289,9 +294,34 @@ function renderSettings() {
   $('norepeat').value = state.norepeat;
   $('synced').textContent = t('synced', library.games.length, new Date(library.synced * 1000).toLocaleString(t('locale'), { dateStyle: 'long', timeStyle: 'short' }));
   $('settings-error').textContent = '';
+  renderFamily();
   $('disconnect').textContent = t('disconnect');
   delete $('disconnect').dataset.sure;
 }
+
+function renderFamily() {
+  $('members').replaceChildren(...library.family.map((m) => {
+    const lent = library.games.filter((g) => g.lender === m.name).length;
+    const remove = el('button', { type: 'button', className: 'link', onclick: () => changeFamily('remove_member', { id: m.id }) }, t('member_remove', m.name));
+    return el('div', { className: 'member' },
+      el('div', {}, m.name, el('p', { className: 'hint' }, m.hidden ? t('member_hidden') : t('member_count', lent))), remove);
+  }));
+}
+
+const changeFamily = (command, args) => inTurn(async () => {
+  const form = $('family-form');
+  form.inert = true;
+  $('member-add').textContent = t('member_adding');
+  $('family-error').textContent = '';
+  try {
+    await useLibrary(await invoke(command, { ...args, lang: t('steam') }));
+    $('member').value = '';
+  } catch (e) {
+    $('family-error').textContent = errorText(e);
+  }
+  form.inert = false;
+  $('member-add').textContent = t('member_add');
+});
 
 const RENDER = {
   library: () => { $('search').value = ''; renderLibrary(); },
@@ -335,6 +365,11 @@ $('disconnect').onclick = async () => {
   }
 };
 
+$('family-form').onsubmit = (e) => {
+  e.preventDefault();
+  changeFamily('add_member', { profile: $('member').value });
+};
+
 $('mode-new').onclick = () => { $('mode-name').value = ''; $('new-mode').showModal(); };
 $('new-mode-form').onsubmit = (e) => {
   const name = $('mode-name').value.trim();
@@ -355,19 +390,23 @@ $('spin').onclick = spin;
 
 // ---------- library ----------
 
-let syncing = null;
-/** One sync at a time; a language change during a sync starts another one after it. */
-async function sync(quiet = false) {
-  if (syncing) await syncing;
-  syncing = (async () => {
+/** Everything that rewrites the saved library runs one at a time, or one change could undo another. */
+let queue = Promise.resolve();
+const inTurn = (task) => (queue = queue.then(task));
+
+async function useLibrary(fresh) {
+  while (spinning) await new Promise((r) => setTimeout(r, 200));
+  library = fresh;
+  renderAll(true);
+  if ($('settings').open) renderSettings();
+}
+
+function sync(quiet = false) {
+  return inTurn(async () => {
     $('sync').disabled = true;
     $('sync').textContent = t('syncing');
     try {
-      const fresh = await invoke('refresh', { lang: t('steam') });
-      while (spinning) await new Promise((r) => setTimeout(r, 200));
-      library = fresh;
-      renderAll(true);
-      if ($('settings').open) renderSettings();
+      await useLibrary(await invoke('refresh', { lang: t('steam') }));
       if (!quiet) toast(t('sync_done'));
     } catch (e) {
       if ($('settings').open) $('settings-error').textContent = errorText(e);
@@ -375,15 +414,15 @@ async function sync(quiet = false) {
     }
     $('sync').disabled = false;
     $('sync').textContent = t('sync');
-  })();
-  await syncing;
-  syncing = null;
+  });
 }
 
 function applyLang() {
   setLang(state.lang);
   document.documentElement.lang = state.lang;
   for (const node of document.querySelectorAll('[data-t]')) node.textContent = t(node.dataset.t);
+  $('update').hidden = !newVersion;
+  $('update').textContent = t('update', newVersion);
 }
 
 function renderAll(keepGame = false) {
@@ -396,6 +435,8 @@ function renderAll(keepGame = false) {
 
 async function start() {
   installed = new Set(await invoke('installed'));
+  const others = (await invoke('accounts')).filter((a) => a.id !== library.steam_id);
+  $('local-accounts').replaceChildren(...others.map((a) => el('option', { value: a.id }, a.name)));
   if (state.mode !== 'all' && !BUILTIN[state.mode] && !customMode()) state.mode = 'all';
   $('setup').hidden = true;
   $('app').hidden = false;
@@ -433,6 +474,9 @@ async function setup() {
     button.textContent = t('connect');
   };
 }
+
+$('update').onclick = () => openSteam('update', 0);
+invoke('new_version').then((version) => { newVersion = version; applyLang(); });
 
 applyLang();
 library = await invoke('load');
