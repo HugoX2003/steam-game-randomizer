@@ -1,7 +1,7 @@
 //! What the Steam client installed on this computer already knows.
 
 use serde::Serialize;
-use std::{fs, path::PathBuf};
+use std::{collections::HashMap, fs, path::PathBuf};
 
 #[derive(Serialize, Debug, PartialEq)]
 pub struct Account {
@@ -45,6 +45,13 @@ pub fn installed() -> Vec<u32> {
     parse_installed(&read("steamapps/libraryfolders.vdf"))
 }
 
+/// Minutes played and last session of every game the account opened here, borrowed ones included.
+pub fn playtime(steam_id: &str) -> HashMap<u32, (u64, u64)> {
+    // The userdata folder is named after the lower 32 bits of the SteamID64.
+    let Ok(id) = steam_id.parse::<u64>() else { return HashMap::new() };
+    parse_playtime(&read(&format!("userdata/{}/config/localconfig.vdf", id as u32)))
+}
+
 /// Quoted strings of one VDF line.
 // shortcut: splits on every quote, so a persona name containing \" is cut short; use a VDF crate if more is needed.
 fn strings(line: &str) -> Vec<&str> {
@@ -80,6 +87,24 @@ fn parse_installed(vdf: &str) -> Vec<u32> {
     found
 }
 
+fn parse_playtime(vdf: &str) -> HashMap<u32, (u64, u64)> {
+    let mut found = HashMap::new();
+    let mut app = None;
+    for line in vdf.lines() {
+        match strings(line)[..] {
+            [key] => app = key.parse::<u32>().ok(),
+            [key @ ("Playtime" | "LastPlayed"), value] => {
+                if let (Some(app), Ok(value)) = (app, value.parse()) {
+                    let entry: &mut (u64, u64) = found.entry(app).or_default();
+                    if key == "Playtime" { entry.0 = value } else { entry.1 = value }
+                }
+            }
+            _ => {}
+        }
+    }
+    found
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -91,6 +116,12 @@ mod tests {
             parse_accounts(vdf),
             [Account { id: "76561197960287930".into(), name: "Tung Tung".into() }]
         );
+    }
+
+    #[test]
+    fn reads_playtime() {
+        let vdf = "\"apps\"\n{\n\"10\"\n{\n\"LastPlayed\"\t\"1701285649\"\n\"Playtime\"\t\"103\"\n\"cloud\"\n{\n\"Playtime\"\t\"9\"\n}\n}\n}";
+        assert_eq!(parse_playtime(vdf), HashMap::from([(10, (103, 1701285649))]));
     }
 
     #[test]

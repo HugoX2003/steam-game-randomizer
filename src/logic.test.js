@@ -34,6 +34,9 @@ test('other filters', () => {
   assert.deepEqual(ids({ tags: [19, 21] }), [2]);
   assert.deepEqual(ids({ noTags: [19] }), [1, 3, 4, 5, 6]);
   assert.deepEqual(ids({ deck: true }), []);
+  const lent = [game(1, 0), game(2, 0, { lender: 'Ana' })];
+  const from = (owner) => lent.filter((g) => matches(g, { owner }, ctx)).map((g) => g.id);
+  assert.deepEqual([from('all'), from('mine'), from('family')], [[1, 2], [1], [2]]);
 });
 
 test('draw reaches every game evenly and respects recent ones', () => {

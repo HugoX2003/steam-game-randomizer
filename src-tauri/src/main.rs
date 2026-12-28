@@ -53,7 +53,7 @@ async fn connect(app: AppHandle, key: String, profile: String, lang: String) -> 
         return Err("key_format".into());
     }
     let steam_id = steam::resolve_profile(key, &profile).await?;
-    let library = steam::fetch_library(key, &steam_id, &lang).await?;
+    let library = steam::fetch_library(key, &steam_id, vec![], &lang).await?;
     key_entry()?.set_password(key).map_err(|_| "keyring")?;
     write_cache(&app, &library)?;
     Ok(library)
@@ -61,10 +61,39 @@ async fn connect(app: AppHandle, key: String, profile: String, lang: String) -> 
 
 #[tauri::command]
 async fn refresh(app: AppHandle, lang: String) -> Res<Library> {
-    let key = key_entry()?.get_password().map_err(|_| "keyring")?;
-    let steam_id = read_cache(&app).ok_or("storage")?.steam_id;
-    let library = steam::fetch_library(&key, &steam_id, &lang).await?;
-    write_cache(&app, &library)?;
+    let old = read_cache(&app).ok_or("storage")?;
+    update(&app, &saved_key()?, &old.steam_id, old.family, &lang).await
+}
+
+#[tauri::command]
+async fn add_member(app: AppHandle, profile: String, lang: String) -> Res<Library> {
+    let key = saved_key()?;
+    let old = read_cache(&app).ok_or("storage")?;
+    let member = steam::find_member(&key, &profile).await?;
+    if member.id == old.steam_id {
+        return Err("member_self".into());
+    }
+    let mut family = old.family;
+    family.retain(|m| m.id != member.id);
+    family.push(member);
+    update(&app, &key, &old.steam_id, family, &lang).await
+}
+
+#[tauri::command]
+async fn remove_member(app: AppHandle, id: String, lang: String) -> Res<Library> {
+    let old = read_cache(&app).ok_or("storage")?;
+    let mut family = old.family;
+    family.retain(|m| m.id != id);
+    update(&app, &saved_key()?, &old.steam_id, family, &lang).await
+}
+
+fn saved_key() -> Res<String> {
+    key_entry()?.get_password().map_err(|_| "keyring".into())
+}
+
+async fn update(app: &AppHandle, key: &str, steam_id: &str, family: Vec<steam::Member>, lang: &str) -> Res<Library> {
+    let library = steam::fetch_library(key, steam_id, family, lang).await?;
+    write_cache(app, &library)?;
     Ok(library)
 }
 
@@ -95,7 +124,7 @@ fn open(target: &str, appid: u32) -> Res<()> {
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
-            load, accounts, installed, connect, refresh, disconnect, open
+            load, accounts, installed, connect, refresh, add_member, remove_member, disconnect, open
         ])
         .run(tauri::generate_context!())
         .expect("error while running the app");

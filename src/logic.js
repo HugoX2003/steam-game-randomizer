@@ -13,7 +13,7 @@ const DAY = 86400;
 
 export const ANY = {
   minH: null, maxH: null, idle: 0, play: [], tags: [], noTags: [],
-  review: 0, installed: false, controller: false, deck: false, weight: 'equal',
+  review: 0, owner: 'all', installed: false, controller: false, deck: false, weight: 'equal',
 };
 
 // Names live in i18n.js under `mode_<id>`.
@@ -37,6 +37,7 @@ export function matches(game, filter, { installed, now }) {
   if (f.tags.length && !some(f.tags, game.tags)) return false;
   if (some(f.noTags, game.tags)) return false;
   if (f.review && (game.review ?? 0) < f.review) return false;
+  if (f.owner !== 'all' && (f.owner === 'family') !== Boolean(game.lender)) return false;
   if (f.installed && !installed.has(game.id)) return false;
   if (f.controller && !some(CONTROLLER, game.cats)) return false;
   if (f.deck && game.deck < 2) return false;

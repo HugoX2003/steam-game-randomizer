@@ -11,6 +11,7 @@
 - Cada modo se puede cambiar, y puedes guardar los tuyos. Filtra por horas, tiempo sin abrirlo, un jugador, multijugador o cooperativo, géneros, reseñas, instalados, mando y Steam Deck.
 - Puede dar la misma probabilidad a todos los juegos, o favorecer a los menos jugados o a los mejor valorados.
 - No repite los últimos que tocaron, y puedes sacar juegos del sorteo para siempre.
+- Incluye los juegos que te presta tu familia de Steam. Añade a cada familiar en Ajustes.
 - Abre o instala en Steam el juego que tocó.
 - Está en español y en inglés.
 

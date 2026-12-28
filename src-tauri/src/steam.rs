@@ -4,7 +4,7 @@ use reqwest::StatusCode;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::{
-    collections::{BTreeMap, HashMap},
+    collections::{BTreeMap, HashMap, HashSet},
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
@@ -18,6 +18,18 @@ pub struct Library {
     pub synced: u64,
     pub tags: BTreeMap<u32, String>,
     pub games: Vec<Game>,
+    #[serde(default)]
+    pub family: Vec<Member>,
+}
+
+/// Someone in the user's Steam family whose games can be borrowed.
+#[derive(Serialize, Deserialize, Clone)]
+pub struct Member {
+    pub id: String,
+    pub name: String,
+    /// Steam hid this person's games in the last update.
+    #[serde(default)]
+    pub hidden: bool,
 }
 
 #[derive(Serialize, Deserialize, Default, Debug)]
@@ -33,6 +45,9 @@ pub struct Game {
     pub deck: u64,
     pub desc: String,
     pub cover: Option<String>,
+    /// Family member who lends it; None when the user owns it.
+    #[serde(default)]
+    pub lender: Option<String>,
 }
 
 async fn get(path: &str, query: &[(&str, &str)]) -> Result<Value, String> {
@@ -40,7 +55,7 @@ async fn get(path: &str, query: &[(&str, &str)]) -> Result<Value, String> {
         .timeout(Duration::from_secs(30))
         .build()
         .map_err(|_| "network")?
-        .get(format!("{API}/{path}/v1/"))
+        .get(format!("{API}/{path}/"))
         .query(query)
         .send()
         .await
@@ -75,24 +90,58 @@ pub async fn resolve_profile(key: &str, input: &str) -> Result<String, String> {
     match parse_profile(input).ok_or("not_found")? {
         Profile::Id(id) => Ok(id.into()),
         Profile::Vanity(name) => {
-            let body = get("ISteamUser/ResolveVanityURL", &[("key", key), ("vanityurl", name)]).await?;
+            let body = get("ISteamUser/ResolveVanityURL/v1", &[("key", key), ("vanityurl", name)]).await?;
             Ok(body["response"]["steamid"].as_str().ok_or("not_found")?.into())
         }
     }
 }
 
-pub async fn fetch_library(key: &str, steam_id: &str, lang: &str) -> Result<Library, String> {
+/// Checks that a relative's games can be read, and finds out their name.
+pub async fn find_member(key: &str, input: &str) -> Result<Member, String> {
+    let id = resolve_profile(key, input).await?;
+    let body = get("ISteamUser/GetPlayerSummaries/v2", &[("key", key), ("steamids", &id)]).await?;
+    let name = body["response"]["players"][0]["personaname"].as_str().ok_or("not_found")?.to_string();
+    owned_games(key, &id, false).await.map_err(|e| if e == "private" { "member_private".into() } else { e })?;
+    Ok(Member { id, name, hidden: false })
+}
+
+async fn owned_games(key: &str, steam_id: &str, free: bool) -> Result<Vec<Game>, String> {
     let owned = get(
-        "IPlayerService/GetOwnedGames",
+        "IPlayerService/GetOwnedGames/v1",
         &[
             ("key", key),
             ("steamid", steam_id),
             ("include_appinfo", "true"),
-            ("include_played_free_games", "true"),
+            ("include_played_free_games", if free { "true" } else { "false" }),
         ],
     )
     .await?;
-    let mut games = parse_owned(&owned)?;
+    parse_owned(&owned)
+}
+
+/// Adds the games of a relative that are not in the list yet, with the user's own playtime.
+fn borrow_games(games: &mut Vec<Game>, theirs: Vec<Game>, lender: &str, played: &HashMap<u32, (u64, u64)>) {
+    let have: HashSet<u32> = games.iter().map(|g| g.id).collect();
+    games.extend(theirs.into_iter().filter(|g| !have.contains(&g.id)).map(|g| {
+        let (mins, last) = played.get(&g.id).copied().unwrap_or_default();
+        Game { mins, last, lender: Some(lender.into()), ..g }
+    }));
+}
+
+pub async fn fetch_library(key: &str, steam_id: &str, mut family: Vec<Member>, lang: &str) -> Result<Library, String> {
+    let mut games = owned_games(key, steam_id, true).await?;
+    let played = crate::local::playtime(steam_id);
+    for member in &mut family {
+        // A relative who hides their games must not stop the user from updating their own.
+        match owned_games(key, &member.id, false).await {
+            Ok(theirs) => {
+                member.hidden = false;
+                borrow_games(&mut games, theirs, &member.name, &played);
+            }
+            Err(e) if e == "private" => member.hidden = true,
+            Err(e) => return Err(e),
+        }
+    }
 
     let mut items = HashMap::new();
     for chunk in games.chunks(50) {
@@ -104,7 +153,7 @@ pub async fn fetch_library(key: &str, steam_id: &str, lang: &str) -> Result<Libr
                 "include_platforms": true, "include_tag_count": 10
             }
         });
-        let body = get("IStoreBrowseService/GetItems", &[("input_json", &input.to_string())]).await?;
+        let body = get("IStoreBrowseService/GetItems/v1", &[("input_json", &input.to_string())]).await?;
         for item in body["response"]["store_items"].as_array().into_iter().flatten() {
             if let Some(id) = item["id"].as_u64() {
                 items.insert(id as u32, item.clone());
@@ -113,13 +162,14 @@ pub async fn fetch_library(key: &str, steam_id: &str, lang: &str) -> Result<Libr
     }
     // Store type 0 is a game; the rest is software, soundtracks, demos... Delisted games have no type and stay.
     games.retain(|g| items.get(&g.id).is_none_or(|i| i["type"].as_u64().unwrap_or(0) == 0));
+    games.retain(|g| g.lender.is_none() || items.get(&g.id).is_some_and(can_be_shared));
     for game in &mut games {
         if let Some(item) = items.get(&game.id) {
             add_store_data(game, item);
         }
     }
 
-    let list = get("IStoreService/GetTagList", &[("language", lang)]).await?;
+    let list = get("IStoreService/GetTagList/v1", &[("language", lang)]).await?;
     let tags = list["response"]["tags"]
         .as_array()
         .into_iter()
@@ -133,6 +183,7 @@ pub async fn fetch_library(key: &str, steam_id: &str, lang: &str) -> Result<Libr
         synced: SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs()),
         tags,
         games,
+        family,
     })
 }
 
@@ -152,6 +203,11 @@ fn parse_owned(body: &Value) -> Result<Vec<Game>, String> {
             })
         })
         .collect())
+}
+
+fn can_be_shared(item: &Value) -> bool {
+    const FAMILY_SHARING: u32 = 62;
+    numbers(&item["categories"]["feature_categoryids"]).any(|c| c == FAMILY_SHARING)
 }
 
 fn numbers(list: &Value) -> impl Iterator<Item = u32> + '_ {
@@ -221,11 +277,26 @@ mod tests {
         assert_eq!(game.cover.unwrap(), format!("{ASSETS}steam/apps/413150/library_600x900.jpg?t=1"));
     }
 
+    #[test]
+    fn borrowed_games_keep_own_copies_and_own_hours() {
+        let game = |id, mins| Game { id, mins, ..Default::default() };
+        let mut games = vec![game(1, 60)];
+        borrow_games(&mut games, vec![game(1, 999), game(2, 999), game(3, 999)], "Ana", &HashMap::from([(2, (30, 7))]));
+        let seen: Vec<_> = games.iter().map(|g| (g.id, g.mins, g.lender.as_deref())).collect();
+        assert_eq!(seen, [(1, 60, None), (2, 30, Some("Ana")), (3, 0, Some("Ana"))]);
+    }
+
+    #[test]
+    fn only_shareable_games_can_be_borrowed() {
+        assert!(can_be_shared(&json!({ "categories": { "feature_categoryids": [22, 62] } })));
+        assert!(!can_be_shared(&json!({ "categories": { "feature_categoryids": [22] } })));
+    }
+
     /// Talks to Steam: `cargo test -- --ignored`.
     #[test]
     #[ignore]
     fn live_bad_key_is_reported() {
-        let result = tauri::async_runtime::block_on(fetch_library("BAD", "76561197960287930", "english"));
+        let result = tauri::async_runtime::block_on(fetch_library("BAD", "76561197960287930", vec![], "english"));
         assert_eq!(result.err().unwrap(), "bad_key");
     }
 }
