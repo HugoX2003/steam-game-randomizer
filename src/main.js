@@ -29,6 +29,7 @@ try { saved = JSON.parse(localStorage.state); } catch { saved = {}; }
 const state = { ...DEFAULTS, ...saved };
 const save = () => { localStorage.state = JSON.stringify(state); };
 
+let newVersion = null;
 let library = null;
 let installed = new Set();
 let pool = [];
@@ -420,6 +421,8 @@ function applyLang() {
   setLang(state.lang);
   document.documentElement.lang = state.lang;
   for (const node of document.querySelectorAll('[data-t]')) node.textContent = t(node.dataset.t);
+  $('update').hidden = !newVersion;
+  $('update').textContent = t('update', newVersion);
 }
 
 function renderAll(keepGame = false) {
@@ -471,6 +474,9 @@ async function setup() {
     button.textContent = t('connect');
   };
 }
+
+$('update').onclick = () => openSteam('update', 0);
+invoke('new_version').then((version) => { newVersion = version; applyLang(); });
 
 applyLang();
 library = await invoke('load');

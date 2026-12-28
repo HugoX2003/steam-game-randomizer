@@ -50,6 +50,29 @@ pub struct Game {
     pub lender: Option<String>,
 }
 
+/// The version of the last published release, when it is newer than `current`.
+pub async fn newer_release(current: &str) -> Option<String> {
+    let release: Value = reqwest::Client::builder()
+        .timeout(Duration::from_secs(15))
+        .user_agent("steam-game-randomizer")
+        .build()
+        .ok()?
+        .get("https://api.github.com/repos/HugoX2003/steam-game-randomizer/releases/latest")
+        .send()
+        .await
+        .ok()?
+        .json()
+        .await
+        .ok()?;
+    let latest = release["tag_name"].as_str()?.trim_start_matches('v');
+    (version(latest)? > version(current)?).then(|| latest.into())
+}
+
+fn version(text: &str) -> Option<[u32; 3]> {
+    let parts: Vec<u32> = text.split('.').map(|n| n.parse().ok()).collect::<Option<_>>()?;
+    parts.try_into().ok()
+}
+
 async fn get(path: &str, query: &[(&str, &str)]) -> Result<Value, String> {
     let response = reqwest::Client::builder()
         .timeout(Duration::from_secs(30))
@@ -248,6 +271,13 @@ mod tests {
         assert_eq!(read("https://steamcommunity.com/id/gabelogannewell/"), "vanity:gabelogannewell");
         assert_eq!(read("gabelogannewell"), "vanity:gabelogannewell");
         assert_eq!(read("  "), "none");
+    }
+
+    #[test]
+    fn compares_versions_as_numbers() {
+        assert!(version("0.10.0") > version("0.9.1"));
+        assert_eq!(version("1.2"), None);
+        assert_eq!(version("1.2.0-beta"), None);
     }
 
     #[test]

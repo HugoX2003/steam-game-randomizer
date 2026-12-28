@@ -98,6 +98,11 @@ async fn update(app: &AppHandle, key: &str, steam_id: &str, family: Vec<steam::M
 }
 
 #[tauri::command]
+async fn new_version(app: AppHandle) -> Option<String> {
+    steam::newer_release(&app.package_info().version.to_string()).await
+}
+
+#[tauri::command]
 fn disconnect(app: AppHandle) -> Res<()> {
     match key_entry()?.delete_credential() {
         Ok(()) | Err(keyring::Error::NoEntry) => {}
@@ -116,6 +121,7 @@ fn open(target: &str, appid: u32) -> Res<()> {
         "install" => format!("steam://install/{appid}"),
         "store" => format!("steam://store/{appid}"),
         "key" => "https://steamcommunity.com/dev/apikey".into(),
+        "update" => "https://github.com/HugoX2003/steam-game-randomizer/releases/latest".into(),
         _ => return Err("open".into()),
     };
     tauri_plugin_opener::open_url(url, None::<&str>).map_err(|_| "open".into())
@@ -124,7 +130,7 @@ fn open(target: &str, appid: u32) -> Res<()> {
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
-            load, accounts, installed, connect, refresh, add_member, remove_member, disconnect, open
+            load, accounts, installed, connect, refresh, add_member, remove_member, new_version, disconnect, open
         ])
         .run(tauri::generate_context!())
         .expect("error while running the app");

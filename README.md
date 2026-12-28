@@ -13,6 +13,7 @@
 - No repite los últimos que tocaron, y puedes sacar juegos del sorteo para siempre.
 - Incluye los juegos que te presta tu familia de Steam. Añade a cada familiar en Ajustes.
 - Abre o instala en Steam el juego que tocó.
+- Avisa cuando hay una versión nueva en GitHub.
 - Está en español y en inglés.
 
 ## Empezar
@@ -23,7 +24,7 @@
 
 Si Steam no muestra tus juegos, pon «Detalles de los juegos» en Público en la privacidad de tu perfil.
 
-**Tu clave** se guarda en el almacén de contraseñas del sistema (en Windows, el Administrador de credenciales) y solo se envía a Steam. No hay servidores propios ni telemetría.
+**Tu clave** se guarda en el almacén de contraseñas del sistema (en Windows, el Administrador de credenciales) y solo se envía a Steam. Al abrir, la app pregunta a GitHub si hay una versión nueva, sin mandar datos tuyos. No hay servidores propios ni telemetría.
 
 ## Desarrollo
 
@@ -40,6 +41,6 @@ npm run build   # crea el instalador
 - `src/i18n.js`: textos. Para añadir un idioma, copia un bloque y añádelo al selector de `index.html`.
 - `src-tauri/src/steam.rs`: conexión con Steam.
 
-Para publicar una versión: `npm version patch` y `git push --follow-tags`. GitHub crea los instaladores en un borrador de release.
+Para publicar una versión: `npm version patch` y `git push --follow-tags`. GitHub crea los instaladores en un borrador de release; la app avisa a los usuarios cuando lo publicas.
 
 Licencia MIT. La tipografía Figtree usa la licencia OFL (`src/fonts/LICENSE`). Proyecto no oficial, sin relación con Valve; Steam es una marca de Valve Corporation.

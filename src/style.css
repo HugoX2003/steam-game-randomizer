@@ -63,6 +63,8 @@ legend { padding: 0; }
 nav { display: flex; align-items: center; gap: 4px; }
 nav img { margin-right: 12px; }
 nav button { background: none; text-transform: uppercase; font-weight: 600; color: var(--soft); min-height: 56px; }
+#update { background: var(--green); font-weight: 600; }
+#update:hover { background: var(--green-up); }
 nav button:hover:not(:disabled) { background: none; color: var(--accent); }
 aside { background: var(--rail); padding: 24px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; transition: opacity .2s; }
 .spinning aside, .spinning nav { opacity: .5; }
