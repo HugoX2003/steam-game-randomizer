@@ -161,13 +161,19 @@ fn open(target: &str, appid: u32) -> Res<()> {
     tauri_plugin_opener::open_url(url, None::<&str>).map_err(|_| "open".into())
 }
 
+#[tauri::command]
+async fn open_times(appid: u32, name: String) -> Res<()> {
+    let url = steam::times_page(appid, &name).await;
+    tauri_plugin_opener::open_url(url, None::<&str>).map_err(|_| "open".into())
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(Downloaded::default())
         .invoke_handler(tauri::generate_handler![
             load, accounts, installed, connect, refresh, add_member, remove_member, new_version, install_update,
-            disconnect, open
+            disconnect, open, open_times
         ])
         .run(tauri::generate_context!())
         .expect("error while running the app");

@@ -12,7 +12,7 @@
 - Puede dar la misma probabilidad a todos los juegos, o favorecer a los menos jugados o a los mejor valorados.
 - No repite los últimos que tocaron, y puedes sacar juegos del sorteo para siempre.
 - Incluye los juegos que te presta tu familia de Steam. Añade a cada familiar en Ajustes.
-- Abre o instala en Steam el juego que tocó.
+- Abre o instala en Steam el juego que tocó, y te lleva a su página de HowLongToBeat para ver cuánto dura.
 - Se actualiza sola: descarga la versión nueva y la instala con un clic.
 - Está en español y en inglés.
 
@@ -24,7 +24,7 @@
 
 Si Steam no muestra tus juegos, pon «Detalles de los juegos» en Público en la privacidad de tu perfil.
 
-**Tu clave** se guarda en el almacén de contraseñas del sistema (en Windows, el Administrador de credenciales) y solo se envía a Steam. Al abrir, la app pregunta a GitHub si hay una versión nueva y la descarga, sin mandar datos tuyos. No hay servidores propios ni telemetría.
+**Tu clave** se guarda en el almacén de contraseñas del sistema (en Windows, el Administrador de credenciales) y solo se envía a Steam. Al abrir, la app pregunta a GitHub si hay una versión nueva y la descarga, sin mandar datos tuyos. Al pulsar «Cuánto dura», pregunta a Wikidata por el número de ese juego. No hay servidores propios ni telemetría.
 
 ## Desarrollo
 

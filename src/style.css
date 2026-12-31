@@ -114,6 +114,7 @@ aside { background: var(--rail); padding: 24px 20px; overflow-y: auto; display: 
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .actions:empty { display: none; }
 @media (max-height: 760px) { .desc { -webkit-line-clamp: 2; } }
+@media (max-height: 680px) { .desc { -webkit-line-clamp: 1; } }
 #spin { font-variant-numeric: tabular-nums; }
 
 #toast { position: absolute; z-index: 4; left: 16px; top: 12px; max-width: 420px; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; min-height: 48px; border-radius: 3px; background: var(--panel); box-shadow: 0 4px 16px rgb(0 0 0 / .5); }
