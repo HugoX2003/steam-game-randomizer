@@ -66,6 +66,33 @@ pub async fn newer_release(current: &str) -> Option<String> {
     (version(latest)? > version(current)?).then(|| latest.into())
 }
 
+/// The HowLongToBeat page of a game, or a search by name when Wikidata does not link it.
+pub async fn times_page(appid: u32, name: &str) -> String {
+    match times_id(appid).await {
+        Some(id) => format!("https://howlongtobeat.com/game/{id}"),
+        None => reqwest::Url::parse_with_params("https://howlongtobeat.com/", [("q", name)]).unwrap().into(),
+    }
+}
+
+/// HowLongToBeat has no API, but Wikidata pairs its ids (P2816) with Steam's (P1733).
+async fn times_id(appid: u32) -> Option<u32> {
+    let query = format!("SELECT ?id WHERE {{ ?game wdt:P1733 \"{appid}\"; wdt:P2816 ?id }} LIMIT 1");
+    let answer: Value = reqwest::Client::builder()
+        .timeout(Duration::from_secs(5))
+        .user_agent("steam-game-randomizer")
+        .build()
+        .ok()?
+        .get("https://query.wikidata.org/sparql")
+        .query(&[("format", "json"), ("query", &query)])
+        .send()
+        .await
+        .ok()?
+        .json()
+        .await
+        .ok()?;
+    answer["results"]["bindings"][0]["id"]["value"].as_str()?.parse().ok()
+}
+
 fn version(text: &str) -> Option<[u32; 3]> {
     let parts: Vec<u32> = text.split('.').map(|n| n.parse().ok()).collect::<Option<_>>()?;
     parts.try_into().ok()
@@ -335,5 +362,14 @@ mod tests {
         let ask = |v| tauri::async_runtime::block_on(newer_release(v));
         assert!(ask("0.1.0").is_some());
         assert_eq!(ask("999.0.0"), None);
+    }
+
+    /// Talks to Wikidata.
+    #[test]
+    #[ignore]
+    fn live_times_page_is_linked_or_searched() {
+        let page = |id, name| tauri::async_runtime::block_on(times_page(id, name));
+        assert_eq!(page(620, "Portal 2"), "https://howlongtobeat.com/game/7231");
+        assert_eq!(page(1, "Pan & Té"), "https://howlongtobeat.com/?q=Pan+%26+T%C3%A9");
     }
 }

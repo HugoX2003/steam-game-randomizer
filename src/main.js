@@ -207,6 +207,7 @@ function renderResult() {
   $('game-actions').replaceChildren(
     el('button', { type: 'button', onclick: () => openSteam(here ? 'play' : 'install', g.id) }, t(here ? 'play_now' : 'install')),
     el('button', { type: 'button', onclick: () => openSteam('store', g.id) }, t('store')),
+    el('button', { type: 'button', onclick: () => invoke('open_times', { appid: g.id, name: g.name }).catch((e) => toast(errorText(e))) }, t('times')),
     el('button', { type: 'button', onclick: () => exclude(g) }, t('exclude')),
   );
 }
